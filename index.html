@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>🎉 Birthday Surprise Video Grid</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+html,body {
+  margin:0;
+  height:100%;
+  overflow:hidden;
+  font-family:sans-serif;
+  background:linear-gradient(120deg,#0f1020,#3a0ca3);
+  color:white;
+}
+
+/* Small corner audio button */
+#audioControl {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9999;
+}
+button.audio-btn {
+  border:none;
+  background: rgba(255,255,255,0.2);
+  padding: 10px;
+  border-radius: 50%;
+  color:white;
+  font-size: 24px;
+  cursor:pointer;
+  transition: transform 0.2s, background 0.2s;
+}
+button.audio-btn:hover {
+  background: rgba(255,255,255,0.5);
+  transform: scale(1.2);
+}
+
+/* Stage centering */
+.center {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  height:100%;
+  text-align:center;
+  padding:1em;
+}
+
+button {
+  padding:10px 20px;
+  margin-top:20px;
+  font-size:1rem;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  background:linear-gradient(90deg,#ff4d6d,#ffd166);
+  color:black;
+  font-weight:bold;
+}
+
+.hidden { display:none; }
+
+.stars {
+  position:fixed;
+  inset:0;
+  background:radial-gradient(2px 2px at 20px 30px,#fff,transparent),
+             radial-gradient(1px 1px at 120px 80px,#d4e3ff,transparent);
+  background-size:400px 400px;
+  animation:drift 60s linear infinite;
+  pointer-events:none;
+}
+@keyframes drift { to{background-position:800px 0} }
+
+.balloons {
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+
+.balloon {
+  position:absolute;
+  bottom:-120px;
+  width:46px;
+  height:60px;
+  border-radius:46px 46px 40px 40px;
+  background:var(--clr);
+  animation:floatUp var(--dur) linear infinite;
+}
+.balloon:after {
+  content:'';
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:-14px;
+  width:2px;
+  height:28px;
+  background:rgba(255,255,255,.5);
+}
+@keyframes floatUp { from{bottom:-140px} to{bottom:110%} }
+
+canvas {
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+}
+
+/* Video & YouTube grid */
+.video-grid, .youtube-grid {
+  display: grid;
+  place-items: center;      
+  width: 80vw;
+  max-width: 800px;
+  gap: 20px;
+}
+.video-grid video, .youtube-grid iframe {
+  width: 100%;
+  height: auto;
+  max-height: 60vh;
+  border-radius: 10px;
+  box-shadow: 0 0 20px rgba(0,0,0,.5);
+}
+</style>
+</head>
+<body>
+
+<!-- Small corner audio icon -->
+<div id="audioControl" title="Play / Pause Music">
+  <button id="playPause" class="audio-btn">🎵</button>
+  <audio id="bgMusic" loop src="song.mp3"></audio>
+</div>
+
+<div class="stars"></div>
+<canvas id="fx"></canvas>
+<div class="balloons" id="balloons"></div>
+
+<!-- Stage 1 -->
+<div class="center" id="stage1">
+  <h1>🎂 Happy Birthday , <span id="who">Friend</span>! Sakthipriya</h1>
+  <h3>A grand welcome to 18th world 😆😆😆🍺🧋😆😆😆</h3>
+  <p>We have surprises for you… 😲</p>
+  <button onclick="nextStage(2)">What’s next?</button>
+</div>
+
+<!-- Stage 2 -->
+<div class="center hidden" id="stage2">
+  <h1>🎈 பிறந்த நாள் வாழ்த்துகள்! 🎉</h1>
+  <p>பூவும் பறவையும் கொண்டாடும் நாள் இது,<br>நிழலும் ஒளியாய் உனக்கு வருகை தரும் நாள் இது.<br>சிரிப்புகள் மலர்வது உன் முகத்தில், இன்பம் நிரம்பும் உன் வாழ்கையில்.<br>பிறந்த நாள் வாழ்த்துகள்!</p>
+  <button onclick="nextStage(3)">What’s next?</button>
+</div>
+
+<!-- Stage 3 -->
+<div class="center hidden" id="stage3">
+  <h1>🎆 HAPPIEST BIRTHDAY DEAR FRIEND</h1>
+  <p>Wishing you a year ahead full of happiness, success, and unforgettable memories!</p>
+  <button onclick="nextStage(4)">What’s next?</button>
+</div>
+
+<!-- Stage 4 -->
+<div class="center hidden" id="stage4">
+  <h1>🎥 Birthday Wish from your idol 😲</h1>
+  <div class="video-grid" id="videoGrid"></div>
+  <button onclick="nextStage(5)">Watch Favorite Clip 🎬</button>
+</div>
+
+<!-- Stage 5 -->
+<div class="center hidden" id="stage5">
+  <h1>🎬 Don't forgot to smile </h1>
+  <p>Happy birthday </p>
+  <div class="youtube-grid">
+   <iframe width="560" height="315" src="https://www.youtube.com/embed/yRrU0zCUVJg?si=sjW3Sv2LoJ2GcB5U" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+
+  </div>
+</div>
+
+<script>
+// Set name from URL
+const params = new URLSearchParams(location.search);
+document.getElementById("who").textContent = params.get("name") || "Friend";
+
+// Canvas confetti
+const fxCanvas = document.getElementById("fx"), ctx = fxCanvas.getContext("2d");
+let W=innerWidth,H=innerHeight;fxCanvas.width=W;fxCanvas.height=H;
+addEventListener("resize",()=>{W=innerWidth;H=innerHeight;fxCanvas.width=W;fxCanvas.height=H;});
+let particles=[];
+function confettiBurst(count=200){
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2,v=2+Math.random()*5;
+    particles.push({x:W/2,y:H/2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,g:0.1+Math.random()*0.05,s:2+Math.random()*4,c:`hsl(${Math.random()*360},80%,60%)`,life:100+Math.random()*50});
+  }
+}
+function loop(){
+  ctx.clearRect(0,0,W,H);
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.life--;
+    if(p.life<=0)particles.splice(i,1);
+    else{ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s);}
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+
+// Balloons
+let balloonsSpawned = false;
+function spawnBalloons(n=12){
+  if (balloonsSpawned) return;
+  balloonsSpawned = true;
+  const host=document.getElementById("balloons");host.innerHTML='';
+  const colors=['#ff6b6b','#ffd166','#06d6a0','#4dabf7'];
+  for(let i=0;i<n;i++){
+    const b=document.createElement('div');b.className='balloon';
+    b.style.setProperty('--clr',colors[i%colors.length]);
+    b.style.left=Math.random()*100+'vw';
+    b.style.setProperty('--dur',(10+Math.random()*6)+'s');
+    host.appendChild(b);
+  }
+}
+
+// Stages navigation
+function nextStage(num){
+  document.querySelectorAll(".center").forEach(el=>el.classList.add("hidden"));
+  document.getElementById("stage"+num).classList.remove("hidden");
+  if(num===2) spawnBalloons(15);
+  if(num===3) confettiBurst(250);
+  if(num===4) showVideoGrid();
+  if(num===5) showYouTubeClip();
+}
+
+// Video grid with auto pause/resume audio
+function showVideoGrid(){
+  confettiBurst(300);
+  const videoSrc = 'video.mp4'; // ← Add your video file here
+  const grid=document.getElementById("videoGrid");
+  grid.innerHTML='';
+
+  const v=document.createElement('video');
+  v.src = videoSrc;
+  v.controls = true;
+  v.playsInline = true; 
+  grid.appendChild(v);
+
+  const bgMusic = document.getElementById("bgMusic");
+  v.addEventListener('play', ()=>{ bgMusic.pause(); });
+  v.addEventListener('pause', ()=>{ bgMusic.play(); });
+  v.addEventListener('ended', ()=>{ bgMusic.play(); });
+}
+
+// Stage 5 YouTube video
+function showYouTubeClip(){
+  const bgMusic = document.getElementById("bgMusic");
+  const ytPlayer = document.getElementById("youtubePlayer");
+
+  // Replace 'yRrU0zCUVJg' with your friend's YouTube video ID
+  ytPlayer.src = "";
+
+  // Pause background music
+  bgMusic.pause();
+}
+
+// Audio play/pause button
+const bgMusic = document.getElementById("bgMusic");
+const playPauseBtn = document.getElementById("playPause");
+playPauseBtn.addEventListener("click", ()=>{
+  if(bgMusic.paused){
+    bgMusic.play();
+    playPauseBtn.textContent = "⏸️";
+  } else {
+    bgMusic.pause();
+    playPauseBtn.textContent = "🎵";
+  }
+});
+</script>
+</body>
+</html>
